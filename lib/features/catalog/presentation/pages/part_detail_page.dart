@@ -7,7 +7,9 @@ import '../../data/models/part.dart';
 import '../../data/catalog_repository.dart';
 import '../providers/catalog_providers.dart';
 import '../widgets/fitments_section.dart';
+import '../../../../features/garage/data/models/compatibility_verdict.dart';
 import '../../../../features/garage/data/models/garage_compatibility.dart';
+import '../../../../features/garage/presentation/compatibility_verdict_text.dart';
 import '../../../../features/auth/presentation/providers/auth_provider.dart';
 import '../../../../core/utils/currency_format.dart';
 import '../../../../core/utils/partage.dart';
@@ -740,33 +742,54 @@ class CompatibilityTile extends StatelessWidget {
     // renvoie tous les deux — et les annonçait tous les deux en vert. L'un des
     // deux ne se visse pas.
     final l10n = AppLocalizations.of(context);
-    final (IconData icon, Color color, String label, String? detail) = switch ((
-      item.compatible,
-      item.compatibilityReady,
-    )) {
-      (true, true) => (
-        Icons.check_circle,
-        Colors.green,
-        l10n.catalogFitmentYes,
-        null,
-      ),
-      (true, false) => (
-        Icons.help_outline,
-        Colors.amber.shade700,
-        l10n.catalogFitmentUnsure,
-        l10n.catalogFitmentUnsureDetail,
-      ),
-      (false, true) => (Icons.cancel, Colors.red, l10n.catalogFitmentNo, null),
-      (false, false) => (
-        Icons.help_outline,
-        Colors.amber.shade700,
-        l10n.catalogFitmentUnknown,
-        l10n.catalogFitmentUnknownDetail,
-      ),
-    };
+    // Le verdict détaillé du serveur d'abord : il dit POURQUOI une pièce n'est
+    // pas confirmée. Les deux booléens ne valent vrai que pour « confirmé » —
+    // ils rangeaient « à confirmer », « exclu » et « inconnu » dans la même
+    // case, et la case réclamait la motorisation même quand elle était saisie.
+    // Un serveur qui ne rend pas le verdict garde l'ancienne lecture.
+    final verdict = item.verdict;
+    final VerdictPresentation presentation = verdict != null
+        ? presentVerdict(l10n, verdict)
+        : switch ((item.compatible, item.compatibilityReady)) {
+            (true, true) => (
+              icon: Icons.check_circle,
+              color: Colors.green,
+              label: l10n.catalogFitmentYes,
+              detail: null,
+            ),
+            (true, false) => (
+              icon: Icons.help_outline,
+              color: Colors.amber.shade700,
+              label: l10n.catalogFitmentUnsure,
+              detail: l10n.catalogFitmentUnsureDetail,
+            ),
+            (false, true) => (
+              icon: Icons.cancel,
+              color: Colors.red,
+              label: l10n.catalogFitmentNo,
+              detail: null,
+            ),
+            (false, false) => (
+              icon: Icons.help_outline,
+              color: Colors.amber.shade700,
+              label: l10n.catalogFitmentUnknown,
+              detail: l10n.catalogFitmentUnknownDetail,
+            ),
+          };
+    final (:icon, :color, :label, :detail) = presentation;
+
+    // Un critère du véhicule manque : toucher la ligne ouvre la fiche du
+    // véhicule, là où on le renseigne. Quand c'est la preuve qui manque, il n'y
+    // a rien à saisir et la ligne n'est pas cliquable.
+    final aCompleter = verdict != null &&
+        verdict.status == VerdictStatus.candidate &&
+        verdict.missingVehicleCriteria.isNotEmpty;
 
     return ListTile(
       dense: true,
+      onTap: aCompleter
+          ? () => context.push('/garage/${item.vehicleId}/edit')
+          : null,
       leading: Icon(icon, color: color, size: 22),
       title: Text(
         l10n.catalogVehicleWithYear(item.displayName, item.year),

@@ -7174,4 +7174,62 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get garageVehicleSelected => 'Vehicle shown';
+
+  @override
+  String get garageCriterionYear => 'the year';
+
+  @override
+  String get garageCriterionTrim => 'the trim';
+
+  @override
+  String get garageCriterionEngineType => 'the engine type';
+
+  @override
+  String get garageCriterionDrivetrain => 'the drivetrain';
+
+  @override
+  String get garageCriterionEngineCode => 'the engine code';
+
+  @override
+  String get garageCriterionChassis => 'the chassis code';
+
+  @override
+  String get garageCriterionMarket => 'the market of origin';
+
+  @override
+  String get garageCriterionMonth => 'the month of manufacture';
+
+  @override
+  String catalogFitmentCandidateMissingDetail(String criteria) {
+    return 'To confirm, enter $criteria.';
+  }
+
+  @override
+  String get catalogFitmentCandidateEvidenceDetail =>
+      'This part is linked to your model, but no manufacturer source confirms it fits your vehicle. Check the reference before buying.';
+
+  @override
+  String catalogFitmentExcludedDetail(String criteria) {
+    return 'Does not match your vehicle based on $criteria.';
+  }
+
+  @override
+  String get catalogFitmentNoDataDetail =>
+      'The catalogue has no recorded fitment for this model yet.';
+
+  @override
+  String get garagePartsCandidatesNotice =>
+      'None of these parts is confirmed for your vehicle yet. They are linked to your model: check the reference before buying.';
+
+  @override
+  String get garageEnterEngineCodeAction => 'Enter the engine code';
+
+  @override
+  String get garageMatchingPartsLimitedCode =>
+      'Limited accuracy — tap here to add the engine code.';
+
+  @override
+  String garageEngineCodeLegacyHint(String value) {
+    return '“$value” comes from an old VIN read: it is not an engine code. Enter the real code.';
+  }
 }

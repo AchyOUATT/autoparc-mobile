@@ -137,9 +137,20 @@ class _EngineDetailsFieldsState extends State<EngineDetailsFields> {
           decoration: InputDecoration(
             labelText: l10n.garageEngineCode,
             hintText: '2ZR-FE',
+            // Un caractère isolé n'est pas un code moteur : c'est le reliquat
+            // d'un ancien décodage du numéro de série, que le serveur ignore.
+            // Le champ le montrait comme une saisie valide, et le propriétaire
+            // croyait avoir renseigné son moteur.
+            helperText: _codeUnique(c.code.text)
+                ? l10n.garageEngineCodeLegacyHint(c.code.text.trim())
+                : null,
+            helperMaxLines: 3,
           ),
           textCapitalization: TextCapitalization.characters,
-          onChanged: widget.onCodeChanged,
+          onChanged: (value) {
+            setState(() {});
+            widget.onCodeChanged?.call(value);
+          },
           validator: (value) => (value?.trim().length ?? 0) > 20
               ? l10n.garageEngineCodeInvalid
               : null,
@@ -150,6 +161,15 @@ class _EngineDetailsFieldsState extends State<EngineDetailsFields> {
     );
   }
 }
+
+/// Le code tient-il en un seul caractère ? Le serveur ne l'exploite pas.
+bool _codeUnique(String code) => code.trim().length == 1;
+
+/// Faut-il ouvrir d'emblée la saisie du moteur pour ce véhicule ? Oui quand le
+/// serveur n'a pas de code moteur exploitable : c'est le champ qui manque, et il
+/// était rangé dans un volet fermé.
+bool codeMoteurAProposer(OwnedVehicle? vehicle) =>
+    vehicle != null && !vehicle.compatibilityReady;
 
 String engineLayoutLabel(String value, AppLocalizations l10n) =>
     switch (value) {

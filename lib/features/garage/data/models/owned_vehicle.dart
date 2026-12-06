@@ -126,6 +126,27 @@ class OwnedVehicle extends Equatable {
 
   bool get isTwoWheeler => vehicleType == 'two_wheeler';
 
+  /// Les critères que le serveur compare aux compatibilités du catalogue, tels
+  /// que le véhicule les porte.
+  ///
+  /// Seules les valeurs EXPLICITES partent : une finition ou une transmission
+  /// non choisie reste absente, et le serveur en fait un critère « à
+  /// renseigner » plutôt qu'une valeur qu'on lui aurait soufflée. Un code moteur
+  /// d'un seul caractère — reliquat d'un ancien décodage de numéro de série —
+  /// n'est pas un code moteur : le serveur l'ignore, et on ne l'envoie pas.
+  Map<String, dynamic> get fitmentCriteria {
+    final code = engineCode?.trim();
+    return {
+      'year': year,
+      if (trimId != null) 'trim_id': trimId,
+      if (engineTypeId != null) 'engine_type_id': engineTypeId,
+      if (drivetrainId != null) 'drivetrain_id': drivetrainId,
+      if (code != null && code.length > 1) 'engine_code': code.toUpperCase(),
+      if (specificationMarket?.trim().isNotEmpty == true)
+        'specification_market': specificationMarket!.trim().toUpperCase(),
+    };
+  }
+
   /// Nom affiché : le surnom en priorité, sinon la désignation complète.
   String get displayName =>
       nickname?.isNotEmpty == true ? nickname! : designation;

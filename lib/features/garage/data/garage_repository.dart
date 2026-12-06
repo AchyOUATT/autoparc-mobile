@@ -194,13 +194,24 @@ class GarageRepository {
   /// [categoryId] restreint à une catégorie et à ses sous-catégories : c'est le
   /// chemin qu'emprunte un point de contrôle en défaut. Sans lui, un pneu usé
   /// ouvrirait cinq cents pièces.
+  ///
+  /// [includeCandidates] ajoute les pièces que le catalogue rattache au modèle
+  /// sans pouvoir les CONFIRMER pour ce véhicule : chaque pièce porte alors son
+  /// verdict (`Part.verdict`). Sans lui, le serveur ne rend que les pièces
+  /// confirmées — une ligne déclarée, documentée, dont tous les critères sont
+  /// connus — et la liste reste vide dès que la preuve manque, ce qui se lisait
+  /// « aucune pièce ne convient ».
   Future<List<Part>> compatibleParts(
     int ownedVehicleId, {
     int? categoryId,
+    bool includeCandidates = false,
   }) async {
     final json = await _client.get(
       Endpoints.myCompatibleParts(ownedVehicleId),
-      params: {if (categoryId != null) 'category_id': categoryId},
+      params: {
+        if (categoryId != null) 'category_id': categoryId,
+        if (includeCandidates) 'include_candidates': 1,
+      },
     );
     final page = PaginatedResponse.fromJson(json, Part.fromJson);
     return page.data;

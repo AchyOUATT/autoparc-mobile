@@ -866,6 +866,10 @@ class _AddVehicleToGaragePageState
               ExpansionTile(
                 tilePadding: EdgeInsets.zero,
                 maintainState: true,
+                // Ouvert d'emblée quand le véhicule n'a pas de code moteur
+                // exploitable : c'est le champ que l'écran des pièces réclame,
+                // et il restait dans un volet fermé sous un titre neutre.
+                initiallyExpanded: codeMoteurAProposer(widget.existing),
                 title: Text(
                   AppLocalizations.of(context).garageEngineDetailsTitle,
                 ),

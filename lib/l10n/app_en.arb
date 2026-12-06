@@ -3097,5 +3097,21 @@
   "garageMyVehiclesCount": "My vehicles · {count}",
   "garageVehicleSelectorHint": "Tap a vehicle to show its details",
   "garageVehicleNeedsAttention": "Deadline to watch",
-  "garageVehicleSelected": "Vehicle shown"
+  "garageVehicleSelected": "Vehicle shown",
+  "garageCriterionYear": "the year",
+  "garageCriterionTrim": "the trim",
+  "garageCriterionEngineType": "the engine type",
+  "garageCriterionDrivetrain": "the drivetrain",
+  "garageCriterionEngineCode": "the engine code",
+  "garageCriterionChassis": "the chassis code",
+  "garageCriterionMarket": "the market of origin",
+  "garageCriterionMonth": "the month of manufacture",
+  "catalogFitmentCandidateMissingDetail": "To confirm, enter {criteria}.",
+  "catalogFitmentCandidateEvidenceDetail": "This part is linked to your model, but no manufacturer source confirms it fits your vehicle. Check the reference before buying.",
+  "catalogFitmentExcludedDetail": "Does not match your vehicle based on {criteria}.",
+  "catalogFitmentNoDataDetail": "The catalogue has no recorded fitment for this model yet.",
+  "garagePartsCandidatesNotice": "None of these parts is confirmed for your vehicle yet. They are linked to your model: check the reference before buying.",
+  "garageEnterEngineCodeAction": "Enter the engine code",
+  "garageMatchingPartsLimitedCode": "Limited accuracy — tap here to add the engine code.",
+  "garageEngineCodeLegacyHint": "“{value}” comes from an old VIN read: it is not an engine code. Enter the real code."
 }

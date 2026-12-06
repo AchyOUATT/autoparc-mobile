@@ -7205,4 +7205,62 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get garageVehicleSelected => 'Véhicule affiché';
+
+  @override
+  String get garageCriterionYear => 'l\'année';
+
+  @override
+  String get garageCriterionTrim => 'la finition';
+
+  @override
+  String get garageCriterionEngineType => 'le type de moteur';
+
+  @override
+  String get garageCriterionDrivetrain => 'la transmission';
+
+  @override
+  String get garageCriterionEngineCode => 'le code moteur';
+
+  @override
+  String get garageCriterionChassis => 'le code châssis';
+
+  @override
+  String get garageCriterionMarket => 'le marché d\'origine';
+
+  @override
+  String get garageCriterionMonth => 'le mois de fabrication';
+
+  @override
+  String catalogFitmentCandidateMissingDetail(String criteria) {
+    return 'Pour confirmer, renseignez $criteria.';
+  }
+
+  @override
+  String get catalogFitmentCandidateEvidenceDetail =>
+      'Cette pièce est rattachée à votre modèle, mais aucune source du constructeur ne confirme qu\'elle va sur votre véhicule. Vérifiez la référence avant d\'acheter.';
+
+  @override
+  String catalogFitmentExcludedDetail(String criteria) {
+    return 'Ne correspond pas à votre véhicule d\'après $criteria.';
+  }
+
+  @override
+  String get catalogFitmentNoDataDetail =>
+      'Le catalogue n\'a pas encore de compatibilité enregistrée pour ce modèle.';
+
+  @override
+  String get garagePartsCandidatesNotice =>
+      'Aucune de ces pièces n\'est encore confirmée pour votre véhicule. Elles sont rattachées à votre modèle : vérifiez la référence avant d\'acheter.';
+
+  @override
+  String get garageEnterEngineCodeAction => 'Renseigner le code moteur';
+
+  @override
+  String get garageMatchingPartsLimitedCode =>
+      'Précision limitée — touchez ici pour ajouter le code moteur.';
+
+  @override
+  String garageEngineCodeLegacyHint(String value) {
+    return '« $value » vient d\'une ancienne lecture du numéro de série : ce n\'est pas un code moteur. Saisissez le vrai code.';
+  }
 }

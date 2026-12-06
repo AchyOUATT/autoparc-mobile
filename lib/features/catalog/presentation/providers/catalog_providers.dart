@@ -10,6 +10,7 @@ import '../../data/models/manufacturer.dart';
 import '../../../../features/auth/presentation/providers/auth_provider.dart';
 import '../../../../features/garage/data/garage_repository.dart';
 import '../../../../features/garage/data/models/garage_compatibility.dart';
+import '../../../../features/garage/data/models/owned_vehicle.dart';
 import '../../../../shared/models/paged_state.dart';
 
 // ════════════════════════════════════════════════════════════════
@@ -178,6 +179,13 @@ class PartFilter {
   final int? categoryId;
   final bool inStockOnly;
   final int? vehicleModelId;
+
+  /// Le véhicule du garage derrière [vehicleModelId], quand le filtre
+  /// « compatible » vient de lui. Ses critères (année, finition, moteur…)
+  /// accompagnent la recherche : sans eux, le serveur ne retient que les
+  /// compatibilités valables pour TOUTES les années et TOUS les moteurs, et il
+  /// n'en reste presque aucune.
+  final OwnedVehicle? garageVehicle;
   final String? city;
   final int? locationId;
   final bool inactiveOnly;
@@ -189,6 +197,7 @@ class PartFilter {
     this.categoryId,
     this.inStockOnly = false,
     this.vehicleModelId,
+    this.garageVehicle,
     this.city,
     this.locationId,
     this.inactiveOnly = false,
@@ -201,6 +210,7 @@ class PartFilter {
     int? categoryId,
     bool? inStockOnly,
     int? vehicleModelId,
+    OwnedVehicle? garageVehicle,
     String? city,
     int? locationId,
     bool? inactiveOnly,
@@ -227,6 +237,7 @@ class PartFilter {
         categoryId:    clearCategory ? null : (categoryId ?? this.categoryId),
         inStockOnly:   inStockOnly   ?? this.inStockOnly,
         vehicleModelId:clearVehicleModel ? null : (vehicleModelId ?? this.vehicleModelId),
+        garageVehicle: clearVehicleModel ? null : (garageVehicle ?? this.garageVehicle),
         city:          clearCity     ? null : (city       ?? this.city),
         locationId:    clearLocation ? null : (locationId ?? this.locationId),
         inactiveOnly:  inactiveOnly  ?? this.inactiveOnly,
@@ -480,7 +491,27 @@ class PartListNotifier extends AutoDisposeNotifier<PagedState<Part>> {
 
     try {
       final filter = ref.read(partFilterProvider);
-      final resp   = await ref.read(catalogRepositoryProvider).getParts(
+      final catalogue = ref.read(catalogRepositoryProvider);
+      final vehicule  = filter.garageVehicle;
+      final modele    = filter.vehicleModelId;
+      // Le filtre « compatible » d'un véhicule du garage porte tous ses
+      // critères et ouvre aux pièces « à confirmer » : le serveur ne rend sinon
+      // que les pièces CONFIRMÉES, et la liste reste vide tant que la preuve
+      // manque. Le verdict de chaque pièce voyage avec elle.
+      final resp = vehicule != null && modele != null
+          ? await catalogue.getPartsForGarageVehicle(
+              page:            nextPage,
+              perPage:         _perPage,
+              search:          filter.search,
+              oem:             filter.oem,
+              categoryId:      filter.categoryId,
+              inStockOnly:     filter.inStockOnly,
+              city:            filter.city,
+              locationId:      filter.locationId,
+              vehicleModelId:  modele,
+              vehicleCriteria: vehicule.fitmentCriteria,
+            )
+          : await catalogue.getParts(
         forStaff:      forStaff,
         page:          nextPage,
         perPage:       _perPage,
