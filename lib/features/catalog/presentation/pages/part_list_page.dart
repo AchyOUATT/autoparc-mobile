@@ -24,6 +24,7 @@ import '../../../../features/auth/presentation/providers/auth_provider.dart';
 import '../../../../features/cart/presentation/pages/cart_page.dart';
 import '../../../../features/vehicles/presentation/providers/vehicle_refs_provider.dart';
 import '../../../../features/notifications/presentation/widgets/notification_icon_button.dart';
+import '../../../../features/garage/data/models/compatibility_verdict.dart';
 import '../../../../features/garage/data/models/owned_vehicle.dart';
 import '../../../../features/garage/presentation/providers/garage_provider.dart';
 import '../../../../core/providers/shell_scaffold_provider.dart';
@@ -607,6 +608,33 @@ class _PartCardState extends ConsumerState<_PartCard> {
                       ),
                     ),
                   ),
+                // Une pièce que le catalogue rattache au modèle sans pouvoir la
+                // confirmer pour CE véhicule : ni coche verte, qui affirmerait
+                // trop, ni rien, qui la ferait passer pour une pièce comme les
+                // autres.
+                if (selectedVehicle != null &&
+                    !isCompatible &&
+                    part.verdict?.status == VerdictStatus.candidate)
+                  Positioned(
+                    top: 6,
+                    left: 6,
+                    child: Tooltip(
+                      message: AppLocalizations.of(context).catalogFitmentUnsure,
+                      child: Container(
+                        key: Key('part-candidate-${part.id}'),
+                        padding: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(
+                          color: Colors.amber.shade700.withValues(alpha: 0.9),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.question_mark,
+                          size: 10,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
                 if (!part.isActive)
                   Positioned(
                     bottom: 6,
@@ -891,7 +919,10 @@ class _GarageFilterBannerState extends ConsumerState<_GarageFilterBanner> {
 
     final filter = ref.read(partFilterProvider);
     ref.read(partFilterProvider.notifier).state = on && modelId != null
-        ? filter.copyWith(vehicleModelId: modelId)
+        ? filter.copyWith(
+            vehicleModelId: modelId,
+            garageVehicle: _selected,
+          )
         : filter.copyWith(clearVehicleModel: true);
   }
 

@@ -138,6 +138,7 @@ class _DepotGarage extends GarageRepository {
   Future<List<Part>> compatibleParts(
     int ownedVehicleId, {
     int? categoryId,
+    bool includeCandidates = false,
   }) async => pieces;
 }
 

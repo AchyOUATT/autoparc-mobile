@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 import 'promotion.dart';
 
 import 'compatibility_summary.dart';
+import '../../../garage/data/models/compatibility_verdict.dart';
 import '../../../../shared/models/product_seller.dart';
 
 /// Pièce détachée (OEM / aftermarket / occasion).
@@ -99,6 +100,13 @@ class Part extends Equatable {
   /// entière.
   final CompatibilitySummary? compatibility;
 
+  /// Le verdict du serveur pour CE véhicule, quand la liste a été demandée pour
+  /// un véhicule (`compatibility_assessment`). Nul sinon : une liste de
+  /// catalogue ne juge aucun véhicule.
+  ///
+  /// Distinct de [compatibility], qui résume les modèles couverts par la pièce.
+  final CompatibilityVerdict? verdict;
+
   const Part({
     required this.id,
     this.sku,
@@ -123,6 +131,7 @@ class Part extends Equatable {
     this.photoUrls = const [],
     this.fitments,
     this.compatibility,
+    this.verdict,
   });
 
   factory Part.fromJson(Map<String, dynamic> json) {
@@ -200,6 +209,7 @@ class Part extends Equatable {
           : CompatibilitySummary.fromJson(
               json['compatibility'] as Map<String, dynamic>,
             ),
+      verdict: CompatibilityVerdict.fromJson(json['compatibility_assessment']),
     );
   }
 

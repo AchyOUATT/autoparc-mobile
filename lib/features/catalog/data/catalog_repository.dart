@@ -442,4 +442,46 @@ class CatalogRepository {
     final json = await _client.get(path, params: params);
     return PaginatedResponse.fromJson(json, Part.fromJson);
   }
+
+  /// Les pièces du catalogue pour UN véhicule du garage, verdict à l'appui.
+  ///
+  /// Même route que la recherche par modèle, mais avec tous les critères du
+  /// véhicule ([vehicleCriteria] : année, finition, moteur, code moteur…) et
+  /// `include_candidates=1`. Sans eux, le serveur ne retient que les
+  /// compatibilités CONFIRMÉES et valables pour toutes les années et tous les
+  /// moteurs du modèle : il n'en reste presque aucune, et la liste filtrée
+  /// « compatible avec mon véhicule » est vide.
+  ///
+  /// Chaque pièce porte son verdict (`Part.verdict`) : une pièce « à confirmer »
+  /// n'est jamais présentée comme confirmée.
+  Future<PaginatedResponse<Part>> getPartsForGarageVehicle({
+    required int vehicleModelId,
+    required Map<String, dynamic> vehicleCriteria,
+    int page = 1,
+    int perPage = 20,
+    String? search,
+    String? oem,
+    int? categoryId,
+    bool inStockOnly = false,
+    String? city,
+    int? locationId,
+  }) async {
+    final json = await _client.get(
+      Endpoints.compatibleParts,
+      params: {
+        'page': page,
+        'per_page': perPage,
+        if (search != null && search.isNotEmpty) 'q': search,
+        if (oem != null) 'oem': oem,
+        if (categoryId != null) 'category_id': categoryId,
+        if (inStockOnly) 'in_stock': '1',
+        if (city != null) 'city': city,
+        if (locationId != null) 'location_id': locationId,
+        ...vehicleCriteria,
+        'vehicle_model_id': vehicleModelId,
+        'include_candidates': 1,
+      },
+    );
+    return PaginatedResponse.fromJson(json, Part.fromJson);
+  }
 }

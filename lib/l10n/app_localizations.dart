@@ -12681,6 +12681,102 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Véhicule affiché'**
   String get garageVehicleSelected;
+
+  /// Critère de compatibilité à renseigner : l'année du véhicule, avec article pour s'insérer dans une phrase.
+  ///
+  /// In fr, this message translates to:
+  /// **'l\'année'**
+  String get garageCriterionYear;
+
+  /// Critère de compatibilité à renseigner : la finition, avec article pour s'insérer dans une phrase.
+  ///
+  /// In fr, this message translates to:
+  /// **'la finition'**
+  String get garageCriterionTrim;
+
+  /// Critère de compatibilité à renseigner : le type de moteur (carburant), avec article.
+  ///
+  /// In fr, this message translates to:
+  /// **'le type de moteur'**
+  String get garageCriterionEngineType;
+
+  /// Critère de compatibilité à renseigner : la transmission, avec article.
+  ///
+  /// In fr, this message translates to:
+  /// **'la transmission'**
+  String get garageCriterionDrivetrain;
+
+  /// Critère de compatibilité à renseigner : le code moteur, avec article.
+  ///
+  /// In fr, this message translates to:
+  /// **'le code moteur'**
+  String get garageCriterionEngineCode;
+
+  /// Critère de compatibilité à renseigner : le code châssis, avec article.
+  ///
+  /// In fr, this message translates to:
+  /// **'le code châssis'**
+  String get garageCriterionChassis;
+
+  /// Critère de compatibilité à renseigner : le marché de destination d'origine, avec article.
+  ///
+  /// In fr, this message translates to:
+  /// **'le marché d\'origine'**
+  String get garageCriterionMarket;
+
+  /// Critère de compatibilité à renseigner : le mois de fabrication, avec article.
+  ///
+  /// In fr, this message translates to:
+  /// **'le mois de fabrication'**
+  String get garageCriterionMonth;
+
+  /// Explication sous « À confirmer » quand il manque des critères du véhicule ; {criteria} est la liste des critères, avec articles.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pour confirmer, renseignez {criteria}.'**
+  String catalogFitmentCandidateMissingDetail(String criteria);
+
+  /// Explication sous « À confirmer » quand le véhicule est complet mais que la preuve manque : le propriétaire n'a rien de plus à saisir.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette pièce est rattachée à votre modèle, mais aucune source du constructeur ne confirme qu\'elle va sur votre véhicule. Vérifiez la référence avant d\'acheter.'**
+  String get catalogFitmentCandidateEvidenceDetail;
+
+  /// Explication sous « Non compatible » ; {criteria} est la liste des critères qui contredisent le catalogue, avec articles.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ne correspond pas à votre véhicule d\'après {criteria}.'**
+  String catalogFitmentExcludedDetail(String criteria);
+
+  /// Explication sous « Non déterminé » quand le catalogue n'a aucune ligne pour le modèle du véhicule : ce n'est pas une incompatibilité.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le catalogue n\'a pas encore de compatibilité enregistrée pour ce modèle.'**
+  String get catalogFitmentNoDataDetail;
+
+  /// Bandeau de la liste des pièces du garage quand toutes les pièces sont « à confirmer ».
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune de ces pièces n\'est encore confirmée pour votre véhicule. Elles sont rattachées à votre modèle : vérifiez la référence avant d\'acheter.'**
+  String get garagePartsCandidatesNotice;
+
+  /// Action du garage : ouvre la saisie du code moteur du véhicule.
+  ///
+  /// In fr, this message translates to:
+  /// **'Renseigner le code moteur'**
+  String get garageEnterEngineCodeAction;
+
+  /// Bandeau de la liste des pièces du garage quand le code moteur manque ; il ouvre la saisie du code.
+  ///
+  /// In fr, this message translates to:
+  /// **'Précision limitée — touchez ici pour ajouter le code moteur.'**
+  String get garageMatchingPartsLimitedCode;
+
+  /// Aide sous le champ code moteur quand la valeur enregistrée tient en un seul caractère ; {value} est cette valeur.
+  ///
+  /// In fr, this message translates to:
+  /// **'« {value} » vient d\'une ancienne lecture du numéro de série : ce n\'est pas un code moteur. Saisissez le vrai code.'**
+  String garageEngineCodeLegacyHint(String value);
 }
 
 class _AppLocalizationsDelegate

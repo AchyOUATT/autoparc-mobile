@@ -3,7 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../data/garage_repository.dart';
+import '../../data/models/compatibility_verdict.dart';
 import '../../data/models/owned_vehicle.dart';
+import '../compatibility_verdict_text.dart';
+import '../providers/garage_provider.dart';
+import '../widgets/engine_details.dart';
 import '../../../../features/catalog/data/models/part.dart';
 import '../../../../core/utils/currency_format.dart';
 import '../../../../core/api/api_exception.dart';
@@ -17,14 +21,38 @@ import '../../../needs/presentation/widgets/catalog_need_cta.dart';
 /// ne doit pas resservir la liste complète mise en cache pour ce véhicule.
 typedef _Demande = ({int ownedVehicleId, int? categoryId});
 
+/// Les pièces du véhicule, verdict à l'appui.
+///
+/// ── LA LISTE DEMANDE LES PIÈCES « À CONFIRMER » ─────────────────────────────
+///
+/// Le serveur ne rend par défaut que les pièces CONFIRMÉES : une ligne
+/// déclarée, documentée, dont tous les critères du véhicule sont connus. Dès que
+/// la source manque — c'est le cas de toutes les pièces de rechange du
+/// catalogue —, la liste revenait vide et l'écran concluait « aucune pièce »,
+/// ou réclamait la motorisation. `include_candidates` ajoute les pièces que le
+/// catalogue rattache au modèle ; chacune porte son verdict, affiché sur sa
+/// ligne. Rien n'est présenté comme confirmé qui ne le soit.
+///
+/// Une pièce que le serveur juge exclue n'a rien à faire dans une liste de
+/// pièces pour ce véhicule : on l'écarte si le serveur la rend quand même.
 final _compatiblePartsProvider = FutureProvider.autoDispose
-    .family<List<Part>, _Demande>((ref, demande) {
-      return ref
+    .family<List<Part>, _Demande>((ref, demande) async {
+      final parts = await ref
           .read(garageRepositoryProvider)
           .compatibleParts(
             demande.ownedVehicleId,
             categoryId: demande.categoryId,
+            includeCandidates: true,
           );
+
+      return parts
+          .where(
+            (p) =>
+                p.verdict == null ||
+                p.verdict!.status == VerdictStatus.confirmed ||
+                p.verdict!.status == VerdictStatus.candidate,
+          )
+          .toList(growable: false);
     });
 
 // ── Page ─────────────────────────────────────────────────────────────
@@ -51,45 +79,73 @@ class CompatiblePartsPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final partsAsync = ref.watch(
-      _compatiblePartsProvider((
-        ownedVehicleId: ownedVehicleId,
-        categoryId: categoryId,
-      )),
-    );
+    final demande = (ownedVehicleId: ownedVehicleId, categoryId: categoryId);
+    final partsAsync = ref.watch(_compatiblePartsProvider(demande));
+
+    // Le véhicule le plus récent du garage : la fiche reçue par la route date
+    // du moment où on a ouvert l'écran, et le code moteur saisi depuis le
+    // bandeau doit le faire disparaître sans quitter la page.
+    final vehicle =
+        ref
+            .watch(garageProvider)
+            .valueOrNull
+            ?.where((v) => v.id == ownedVehicleId)
+            .firstOrNull ??
+        this.vehicle;
+
     final title = categoryLabel != null
         ? '$categoryLabel — ${vehicle?.displayName ?? AppLocalizations.of(context).garageMyVehicle}'
         : vehicle != null
         ? AppLocalizations.of(context)
-              .garageMatchingPartsForVehicle((vehicle!.displayName).toString())
+              .garageMatchingPartsForVehicle((vehicle.displayName).toString())
         : AppLocalizations.of(context).garageMatchingPartsTitle;
 
     return Scaffold(
       appBar: AppBar(
         title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
         centerTitle: false,
-        bottom: vehicle?.compatibilityReady == false
+        bottom: vehicle != null && vehicle.compatibilityReady == false
             ? PreferredSize(
                 preferredSize: const Size.fromHeight(36),
-                child: Container(
-                  width: double.infinity,
-                  color: Colors.orange.shade700,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 6,
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(Icons.info_outline, color: Colors.white, size: 16),
-                      SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          AppLocalizations.of(context)
-                              .garageMatchingPartsLimited,
-                          style: TextStyle(color: Colors.white, fontSize: 12),
+                // Le bandeau ouvre la saisie du code moteur : le demander sans
+                // dire où le saisir laissait le propriétaire chercher le champ.
+                child: InkWell(
+                  key: const Key('compatible-parts-engine-banner'),
+                  onTap: () async {
+                    final saved = await showEngineDetailsDialog(
+                      context,
+                      vehicle,
+                    );
+                    if (saved) ref.invalidate(_compatiblePartsProvider(demande));
+                  },
+                  child: Container(
+                    width: double.infinity,
+                    color: Colors.orange.shade700,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 6,
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.info_outline,
+                          color: Colors.white,
+                          size: 16,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            AppLocalizations.of(
+                              context,
+                            ).garageMatchingPartsLimitedCode,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               )
@@ -109,12 +165,7 @@ class CompatiblePartsPage extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
               FilledButton(
-                onPressed: () => ref.invalidate(
-                  _compatiblePartsProvider((
-                    ownedVehicleId: ownedVehicleId,
-                    categoryId: categoryId,
-                  )),
-                ),
+                onPressed: () => ref.invalidate(_compatiblePartsProvider(demande)),
                 child: Text(AppLocalizations.of(context).commonRetry),
               ),
             ],
@@ -154,6 +205,21 @@ class _PartsList extends StatelessWidget {
             ),
           ),
         ),
+        // Aucune pièce confirmée : on le dit une fois, en tête, plutôt que de
+        // laisser croire à une liste de pièces garanties.
+        if (parts.every((p) => p.verdict?.status != VerdictStatus.confirmed))
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            sliver: SliverToBoxAdapter(
+              child: Text(
+                l10n.garagePartsCandidatesNotice,
+                key: const Key('compatible-parts-candidates-notice'),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ),
         SliverList.separated(
           itemCount: parts.length,
           separatorBuilder: (_, __) => const Divider(height: 1, indent: 72),
@@ -188,6 +254,46 @@ class _PartTile extends StatelessWidget {
     'salvage': Colors.grey,
   };
 
+  /// La référence, et sous elle le verdict de la pièce pour CE véhicule.
+  Widget? _subtitle(BuildContext context, ColorScheme cs) {
+    final verdict = part.verdict;
+    final presentation = verdict == null
+        ? null
+        : presentVerdict(AppLocalizations.of(context), verdict);
+
+    if (part.sku == null && presentation == null) return null;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (part.sku != null)
+          Text(
+            part.sku!,
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(fontFamily: 'monospace', color: cs.outline),
+          ),
+        if (presentation != null)
+          Row(
+            key: Key('part-verdict-${part.id}'),
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(presentation.icon, size: 12, color: presentation.color),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  presentation.label,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: presentation.color,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -204,13 +310,7 @@ class _PartTile extends StatelessWidget {
               ),
       ),
       title: Text(part.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: part.sku != null
-          ? Text(
-              part.sku!,
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(fontFamily: 'monospace', color: cs.outline),
-            )
-          : null,
+      subtitle: _subtitle(context, cs),
       trailing: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.end,
@@ -315,7 +415,12 @@ class _EmptyParts extends StatelessWidget {
 
             if (_motorisationManquante)
               FilledButton.icon(
-                onPressed: () => context.push('/garage'),
+                // La fiche du véhicule concerné, pas la liste du garage : le
+                // bouton disait « Compléter mon véhicule » et menait à un écran
+                // où il fallait encore retrouver lequel.
+                onPressed: () => vehicle == null
+                    ? context.push('/garage')
+                    : context.push('/garage/${vehicle!.id}/edit', extra: vehicle),
                 icon: const Icon(Icons.edit_outlined, size: 18),
                 label: Text(
                   AppLocalizations.of(context).garageCompleteVehicleAction,
