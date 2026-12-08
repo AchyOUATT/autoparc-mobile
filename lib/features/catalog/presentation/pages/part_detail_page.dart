@@ -250,30 +250,18 @@ class PartDetailPage extends ConsumerWidget {
               if (!isStaff) const CartIconButton(),
             ],
             flexibleSpace: FlexibleSpaceBar(
-              // Sombre, sur la surface, et non plus blanc sur un voile noir.
+              // PLUS DE TITRE DANS LE BANDEAU. Le titre y etait dessine en bas
+              // du FlexibleSpaceBar, agrandi 1,5 fois tant que le bandeau est
+              // deplie (`expandedTitleScale`). Sur deux lignes, il remontait
+              // au-dessus de la marge de 44 laissee sous la photo : la
+              // premiere ligne passait sur le bas de l'image et sur les points
+              // du carrousel. Sur une photo de produit a fond blanc, ce texte
+              // clair devenait illisible — « La description de l'article se
+              // lit difficilement », signale le 08/12.
               //
-              // Le voile etait une rustine : il assombrissait le bas de la
-              // photo pour qu'un titre blanc y survive. Or les photos de
-              // produit sont presque toujours sur fond BLANC — une boite de
-              // filtre, un carton — et le voile devait alors lutter contre
-              // l'image entiere. Le titre descend maintenant sous la photo,
-              // sur la surface de l'application, ou son contraste est garanti
-              // quelle que soit l'image.
-              titlePadding: const EdgeInsetsDirectional.only(
-                start: 16,
-                end: 16,
-                bottom: 10,
-              ),
-              title: Text(
-                part.name,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: cs.onSurface,
-                ),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
+              // Le titre vit maintenant SOUS la photo, en tete du contenu
+              // (voir `_TitrePiece`), sur la surface de la page, ou il peut
+              // prendre autant de lignes qu'il faut quelle que soit l'image.
               // La photo de couverture, et l'engrenage seulement a defaut.
               //
               // Ce bandeau affichait l'icone en dur : il ne consultait ni
@@ -287,7 +275,9 @@ class PartDetailPage extends ConsumerWidget {
               background: Padding(
                 padding: EdgeInsets.only(
                   top: MediaQuery.paddingOf(context).top + 48,
-                  bottom: 44,
+                  // 12 comme les marges laterales : la reserve de 44 sous la
+                  // photo ne servait qu'au titre du bandeau, retire ci-dessus.
+                  bottom: 12,
                   left: 12,
                   right: 12,
                 ),
@@ -307,6 +297,10 @@ class PartDetailPage extends ConsumerWidget {
             padding: const EdgeInsets.all(16),
             sliver: SliverList(
               delegate: SliverChildListDelegate([
+                // ── Titre ─────────────────────────────────────────────
+                _TitrePiece(titre: part.name),
+                const SizedBox(height: 12),
+
                 // ── SKU + Badge type ──────────────────────────────────
                 // `Wrap` ET NON `Row`, ET C'EST UN DÉBORDEMENT MESURÉ. Les deux
                 // pastilles réclamaient chacune sa largeur naturelle, et rien
@@ -837,4 +831,34 @@ class _PartCover extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Le nom de la pièce, sous la photo et sur la surface de la page.
+///
+/// Il était le titre du `FlexibleSpaceBar`, superposé au bas du bandeau et
+/// agrandi 1,5 fois à l'état déplié. Aucun nombre de lignes n'y était garanti :
+/// la réserve de 44 points sous la photo suffisait à une ligne, pas à deux.
+///
+/// Ici, rien ne le borne : il se replie sur autant de lignes que nécessaire,
+/// et sa couleur est celle du texte de la page (`onSurface`), en clair comme
+/// en sombre. Les points du carrousel restent dans la photo, au-dessus.
+class _TitrePiece extends StatelessWidget {
+  const _TitrePiece({required this.titre});
+
+  final String titre;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      header: true,
+      child: Text(
+        titre,
+        style: theme.textTheme.headlineSmall?.copyWith(
+          fontWeight: FontWeight.bold,
+          color: theme.colorScheme.onSurface,
+        ),
+      ),
+    );
+  }
 }
