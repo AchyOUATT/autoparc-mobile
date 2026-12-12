@@ -31,7 +31,7 @@ void main() {
     locations: [],
   );
 
-  Part piece({String? description}) => Part(
+  Part piece({String? description, bool active = true}) => Part(
     id: 211,
     sku: 'PE02-18-211',
     name: 'Capteur MAP Mazda',
@@ -51,7 +51,7 @@ void main() {
       alertThreshold: 5,
       isLow: false,
     ),
-    isActive: true,
+    isActive: active,
     fitments: const [],
   );
 
@@ -188,6 +188,48 @@ void main() {
       depot.creation!['description'],
       'Pièce adaptable, achetée en Chine.',
     );
+  });
+
+  testWidgets('un brouillon peut être créé sans prix ni activation', (
+    tester,
+  ) async {
+    final depot = _FauxDepot(complete: piece(active: false));
+    await tester.pumpWidget(ecran(depot));
+    await poser(tester);
+
+    await tester.tap(find.byKey(const ValueKey('part-draft-switch')));
+    await tester.pump();
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Désignation *'),
+      'Bobine de démonstration',
+    );
+    await tester.tap(find.text('Catégorie *'));
+    await poser(tester);
+    await tester.tap(find.text('Capteur de pression').last);
+    await poser(tester);
+    await tester.tap(find.text('Enregistrer'));
+    await poser(tester);
+
+    expect(depot.creation?['is_active'], isFalse);
+    expect(depot.creation?['selling_price'], 0);
+  });
+
+  testWidgets('modifier un brouillon ne le publie pas', (tester) async {
+    final existante = piece(active: false);
+    final depot = _FauxDepot(complete: existante);
+    await tester.pumpWidget(ecran(depot, existante: existante));
+    await poser(tester);
+
+    expect(
+      tester
+          .widget<SwitchListTile>(find.byKey(const ValueKey('part-draft-switch')))
+          .value,
+      isTrue,
+    );
+    await tester.tap(find.text('Enregistrer'));
+    await poser(tester);
+
+    expect(depot.dernierEnvoi?['is_active'], isFalse);
   });
 }
 
