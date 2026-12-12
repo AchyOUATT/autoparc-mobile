@@ -86,6 +86,7 @@ class _AddPartPageState extends ConsumerState<AddPartPage> {
   Object? _erreurFitments;
 
   bool _saving = false;
+  bool _isActive = true;
 
   Part? get _existing => (widget as AddPartPage).existing;
 
@@ -102,7 +103,10 @@ class _AddPartPageState extends ConsumerState<AddPartPage> {
     _skuCtrl.text = e.sku ?? '';
     _descriptionCtrl.text = e.description ?? '';
     _condition = e.condition;
-    _priceCtrl.text = e.pricing.sellingPrice.toStringAsFixed(0);
+    _isActive = e.isActive;
+    if (_isActive || e.pricing.sellingPrice != 0) {
+      _priceCtrl.text = e.pricing.sellingPrice.toStringAsFixed(0);
+    }
     if (e.stock.quantity > 0) _stockCtrl.text = e.stock.quantity.toString();
     if (e.stock.alertThreshold > 0)
       _alertCtrl.text = e.stock.alertThreshold.toString();
@@ -177,6 +181,7 @@ class _AddPartPageState extends ConsumerState<AddPartPage> {
     setState(() => _saving = true);
 
     final description = _descriptionCtrl.text.trim();
+    final prix = _priceCtrl.text.replaceAll(' ', '');
     final payload = <String, dynamic>{
       'name': _nameCtrl.text.trim(),
       if (_skuCtrl.text.isNotEmpty) 'sku': _skuCtrl.text.trim(),
@@ -186,7 +191,7 @@ class _AddPartPageState extends ConsumerState<AddPartPage> {
       'condition': _condition,
       'part_category_id': _category!.id,
       if (_manufacturer != null) 'manufacturer_id': _manufacturer!.id,
-      'selling_price': double.parse(_priceCtrl.text.replaceAll(' ', '')),
+      'selling_price': prix.isEmpty && !_isActive ? 0 : double.parse(prix),
       if (_costCtrl.text.isNotEmpty)
         'cost_price': double.parse(_costCtrl.text.replaceAll(' ', '')),
       if (_stockCtrl.text.isNotEmpty)
@@ -196,7 +201,7 @@ class _AddPartPageState extends ConsumerState<AddPartPage> {
       if (_locationCtrl.text.isNotEmpty)
         'storage_location': _locationCtrl.text.trim(),
       if (_selectedLocationId != null) 'location_id': _selectedLocationId,
-      'is_active': true,
+      'is_active': _isActive,
       // Envoyée même vide quand elle est connue : c'est la liste complète et
       // voulue. L'omettre dans ce cas empêcherait de retirer la dernière
       // compatibilité d'une pièce.
@@ -311,6 +316,16 @@ class _AddPartPageState extends ConsumerState<AddPartPage> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            SwitchListTile(
+              key: const ValueKey('part-draft-switch'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.catalogBadgeInactive),
+              secondary: const Icon(Icons.visibility_off_outlined),
+              value: !_isActive,
+              onChanged: _saving
+                  ? null
+                  : (inactive) => setState(() => _isActive = !inactive),
+            ),
             // ── Identification ──────────────────────────────────────
             _SectionTitle(l10n.catalogAdminIdentification),
             _Field(
@@ -439,8 +454,9 @@ class _AddPartPageState extends ConsumerState<AddPartPage> {
                     icon: Icons.sell_outlined,
                     keyboard: TextInputType.number,
                     validator: (v) {
-                      if (v == null || v.trim().isEmpty)
-                        return l10n.catalogAdminRequired;
+                      if (v == null || v.trim().isEmpty) {
+                        return _isActive ? l10n.catalogAdminRequired : null;
+                      }
                       if (double.tryParse(v.replaceAll(' ', '')) == null)
                         return l10n.catalogAdminInvalidNumber;
                       return null;
